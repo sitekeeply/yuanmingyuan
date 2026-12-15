@@ -53,17 +53,36 @@ async function loadPacks(packs) {
   let received = 0
   status.textContent = '正在载入园景 0%'
   const controller = new AbortController()
-  try {
-    await Promise.all([...packs].sort((a, b) => b.size - a.size).map(async pack => {
-      const response = await fetch('assets/' + pack.file, {
-        integrity: pack.integrity, signal: controller.signal,
-      })
-      if (!response.ok) throw Error(pack.file + ': HTTP ' + response.status)
-      pack.data = await response.arrayBuffer()
-      if (pack.data.byteLength !== pack.size) throw Error('Incomplete pack: ' + pack.file)
+  const { signal } = controller
+  const queue = [...packs].sort((a, b) => b.size - a.size)
+  async function download(pack) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch('assets/' + pack.file, {
+          integrity: pack.integrity, signal, cache: attempt ? 'reload' : 'default',
+        })
+        if (!response.ok) throw Error(pack.file + ': HTTP ' + response.status)
+        const data = await response.arrayBuffer()
+        if (data.byteLength !== pack.size) throw Error('Incomplete pack: ' + pack.file)
+        return data
+      } catch (error) {
+        if (signal.aborted || attempt >= 2) throw error
+        await new Promise(resolve => setTimeout(resolve, 600 * (attempt + 1)))
+      }
+    }
+  }
+  // Limit simultaneous transfers on slow links. Only retry the failed pack,
+  // and count its bytes once, after the response has passed integrity checks.
+  async function worker() {
+    while (queue.length && !signal.aborted) {
+      const pack = queue.shift()
+      pack.data = await download(pack)
       received += pack.size
       status.textContent = '正在载入园景 ' + Math.floor(100 * received / total) + '%'
-    }))
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: 4 }, worker))
   } catch (error) {
     controller.abort()
     throw error
