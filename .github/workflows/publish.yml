@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: yuanmingyuan-web-${{ github.ref }}
+  group: publish-yuanmingyuan-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,25 +58,30 @@ jobs:
           name: site
           path: dist
 
-      - name: 检出独立的公开网站仓库
+      - name: 检出分享仓库中的圆明园目录
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: claire202609/yuanmingyuan-web
+          repository: sitekeeply/shares
           ref: main
-          path: web
+          path: shares
+          sparse-checkout: yuanmingyuan
           ssh-key: ${{ secrets.WEB_DEPLOY_KEY }}
 
-      - name: 仅同步首页和资源目录
+      - name: 只更新 yuanmingyuan 下的首页和资源
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test -s dist/index.html
           test -d dist/assets
           test -z "$(find dist -type l -print -quit)"
-          rsync -r --delete dist/assets/ web/assets/
-          cp dist/index.html web/index.html
-          cd web
-          git add -A -- index.html assets
+          cd shares
+          test ! -L yuanmingyuan
+          test ! -L yuanmingyuan/assets
+          test ! -L yuanmingyuan/index.html
+          mkdir -p yuanmingyuan/assets
+          rsync -r --delete ../dist/assets/ yuanmingyuan/assets/
+          cp ../dist/index.html yuanmingyuan/index.html
+          git add -A -- yuanmingyuan/index.html yuanmingyuan/assets
           if git diff --cached --quiet; then
             echo '网站内容相同，跳过提交。'
             exit 0
@@ -90,7 +95,7 @@ jobs:
 
       - name: 等待 GitHub Pages 首页更新
         run: |
-          url='https://claire202609.github.io/yuanmingyuan-web/'
+          url='https://sitekeeply.github.io/shares/yuanmingyuan/'
           for attempt in {1..36}; do
             if curl --fail --silent --show-error --max-time 15 "$url?release=$GITHUB_RUN_ID-$attempt" -o "$RUNNER_TEMP/index.html" &&
                cmp -s dist/index.html "$RUNNER_TEMP/index.html"; then
