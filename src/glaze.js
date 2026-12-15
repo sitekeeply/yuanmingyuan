@@ -1,0 +1,113 @@
+// Course coordinates are the same in the shaped mesh and the distant
+// single pitch. Integrate its fine lines once they shrink below a pixel.
+export const ceramics=`
+    bool checkedTile=id>=193;
+    if(checkedTile)id=id==193?8:52;
+    vec2 uv=vec2(U.x,-U.y);
+    vec2 strip=uv*vec2(10.,8.);
+    float moving=fwidth(strip.x),across=fwidth(strip.y);
+    float fine=1.-smoothstep(.229,.762,moving);
+    float seam=1.-smoothstep(.122,.851,across);
+    float joint=mix(.294,1.,seam);
+    vec2 gritUV=uv*vec2(2.183,2.69);
+    vec3 fired=tile(47.,uv*.806).rgb;
+    vec3 grit=tile(42.,gritUV).rgb;
+    vec3 waviness=texture(noiseMap,uv*vec2(.009,.0066)).rgb;
+    vec3 spots=texture(noiseMap,uv*.139).rgb;
+    vec3 tide=texture(noiseMap,uv*.038).rgb;
+    float roll=.033*(waviness.r-.5)+.013*(tide.g-.483)+.017*(grit.r-.57);
+    float u=strip.x+roll,k=fract(u)-.5;
+    float side=abs(k);
+    float ridge=1.-smoothstep(.214,.265,side);
+    float row=floor(u);
+    float course=cellHash(vec2(row,18.951));
+    float stream=cellHash(vec2(floor(u+.5),17.235));
+    float courseTone=mix(stream,course,ridge);
+    float glazy=smoothstep(.075,.345,abs(C.r-C.b)+.68*abs(C.g-C.r));
+    float ochre=smoothstep(.123,.429,C.r-C.b);
+    float shift=id==52?.0:.294*(courseTone-.5);
+    float secondary=id==52?.0:(.034*k*k+.087*(waviness.g-.56));
+    float pan=1.-ridge;
+    float along=(strip.y+shift+secondary)*(1.+pan);
+    float disturbance=.027*(tide.r-.5)+.015*(grit.g-.518)+.018*(spots.g-.5);
+    float phase=fract(along+disturbance+.153)-.153;
+    float first=step(.13,strip.y);
+    float line=smoothstep(.005,.054,abs(phase+.016));
+    float crack=(1.-line)*seam*first;
+    float head=(1.-smoothstep(.001,.049,abs(phase-.021)))*seam*first;
+    vec2 idTile=vec2(floor(u+.5*pan),floor(along+disturbance+.013));
+    float shade=cellHash(idTile);
+    float tilt=cellHash(idTile.yx+vec2(7.7,51.11))-.5;
+    float shoulder=smoothstep(.147,.236,side)*(1.-smoothstep(.231,.391,side));
+    float flank=side*inversesqrt(max(.002,.256*.256-k*k));
+    float profile=mix((.5-side)*1.429,min(2.77,flank),ridge);
+    float change=(head*.484-crack*.253)*(1.-.691*shoulder)-.046;
+    vec2 sootUV=vec2(.674*uv.x,.281*uv.y);
+    float tint=fBm(uv*1.338)*.44+fBm(sootUV*3.52)*.56;
+    float scale=tide.b;
+    float lime=fBm(uv*66.1)+.243*(spots.g-.47)-.232*(grit.g-.5);
+    float skirt=smoothstep(.742,.97,abs(phase-.405)*2.2);
+    float chalk=smoothstep(.526,.764,tint-.078*ridge+.17*(scale-.57)+.316*(grit.r-.514));
+    float abrasion=smoothstep(.729,.858,lime+.39*(tint-.53)+.037*shoulder+.066*skirt+.071*tilt);
+    float imbibed=smoothstep(.36,.693,tint+tide.r*.113-.175*ridge-.066*head);
+    float leaks=texture(noiseMap,uv*vec2(.023,.0022)).g;
+    float rain=clamp(.481*leaks+.231*course+.496*tint-.095,.0,1.);
+    // Alternate the colour at the seams of the real pan and cover
+    // courses. The last two rows and the ridge pieces stay cobalt.
+    vec3 clay=C.rgb;
+    if(checkedTile){
+       float run=floor(idTile.x*.5);
+       float overlap=floor(idTile.y/(1.+pan));
+       float alternate=mod(run+floor(overlap*.5),2.);
+       ochre=mix(.446,alternate,1.-smoothstep(.64,2.,max(moving,across)));
+       glazy=1.;
+       clay=mix(vec3(.241,.473,.369),vec3(.829,.608,.265),ochre);
+    }
+    vec3 enamel=clay*mix(vec3(.958,.929,.862),vec3(.937,.803,.744),glazy);
+    vec3 pool=mix(vec3(1.),mix(vec3(.931,.846,.799),vec3(.858,.947,.84),1.-ochre),glazy*pan);
+    vec3 oxide=mix(vec3(.964,.951,.914),vec3(.827,.618,.611),ochre);
+    float valley=.866+.097*ridge;
+    float micro=(1.-.229*crack+.073*head)*valley;
+    float baked=(.217*(shade-.5)*joint+.129*(courseTone-.5));
+    float shadowLine=1.-(.206+.109*rain)*shoulder;
+    float resolved=mix(.805,micro*shadowLine,fine);
+    enamel*=mix(vec3(1.),pool,fine)*resolved;
+    enamel*=mix(vec3(1.),oxide,clamp(pan*(.365*imbibed+.532*shoulder)+.421*crack,.0,1.)*fine);
+    enamel*=1.+baked*max(.17,fine);
+    enamel*=.662+.151*grit+.226*fired+.276*tint+.049*(spots.r-.5);
+    float stain=fBm(vec2(uv.x*2.538,uv.y*.512)+vec2(.353*course,.28));
+    enamel*=mix(.81,1.159,smoothstep(.251,.783,stain+.197*(waviness.g-.42)));
+    enamel*=vec3(1.)+vec3(.031,.139,.132)*(tilt*.99+(shade-.5)*.52)*glazy*fine;
+    enamel*=mix(vec3(1.),vec3(.89,.813,.649),smoothstep(.657,.981,rain+.23*shoulder));
+    enamel=mix(enamel,enamel*.71+vec3(.208,.223,.211),chalk*.736);
+    enamel*=1.-.195*ochre*smoothstep(.461,.897,rain);
+    vec3 porous=vec3(.779,.738,.629)*(.736+.764*grit.g);
+    enamel=mix(enamel,porous,abrasion*mix(.116,.277,glazy));
+    color=enamel;
+    vec2 ripple=(waviness.bg-.51)*.15+(tide.bg-.514)*.116+(spots.gb-.5)*.072;
+    vec2 slope=vec2(sign(k)*profile,change)*fine;
+    slope+=vec2(tilt,(shade-.5))*.199*joint*fine+ripple;
+    vec3 dx=dFdx(P),dy=dFdy(P);
+    vec3 faceNormal=n;
+    n=tangentMap(n,dx,dy,uv,slope);
+    n=mapped(n,uv*1.337,maps(10.,uv*1.337),(.236+.283*abrasion)*fine);
+    roughness=clamp(mix(.716,.359,glazy)+.139*(1.-fine)+.282*chalk+.307*(shade-.47)*fine
+                     +.194*(.52-scale)+.316*abrasion+.079*imbibed,.196,.953);
+    reflectivity=mix(.477,1.012,glazy)*(1.-.412*abrasion);
+    occ*=1.-.128*pan*fine;
+    // A thin bright reflection breaks into dashes across handmade tiles.
+    vec3 alongTile=dx*dFdy(uv.x)-dy*dFdx(uv.x);
+    vec3 slopeAxis=alongTile*inversesqrt(max(1.e-18,dot(alongTile,alongTile)));
+    vec3 halfAngle=normalize(sunDir-view);
+    float miss=dot(halfAngle,slopeAxis)+.134*tilt+.181*(tide.r-.5);
+    float luminous=exp(-miss*miss*57.)*smoothstep(.0,.4,dot(faceNormal,sunDir));
+    vec3 acrossTile=cross(dy,faceNormal)*dFdx(uv.x)+cross(faceNormal,dx)*dFdy(uv.x);
+    vec3 spanAxis=acrossTile*inversesqrt(max(1.e-18,dot(acrossTile,acrossTile)));
+    float locus=.244*dot(halfAngle,spanAxis);
+    float w=min(.41,.021+.237*moving+.074*roughness);
+    float delta=k-locus+.034*(tide.r-.5)+.028*(waviness.r-.5)+.071*tilt;
+    float stripe=exp(-delta*delta/(w*w))*.027/w;
+    float shine=mix(.069,stripe,smoothstep(.007,.627,fine));
+    float glints=(.073+.734*shade+.293*waviness.g)*(.903-.617*chalk-.198*abrasion)*glazy;
+    returnLight=glints*shine*(vec3(.057,.073,.093)+sunRGB*(.012+.761*luminous));
+`
