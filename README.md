@@ -1,6 +1,8 @@
 # 圆明园 · 三园漫游
 
-**用浏览器打开 [index.html](index.html) 即可入园。** 如果从代码托管网站进入，请先下载这个文件。页面内置 Three.js、贴图、字体与生成场景的代码，可以单独复制、断网运行。推荐使用开启硬件加速、支持 WebGL 2 的新版 Chrome。
+**在线漫游**　<https://sitekeeply.github.io/shares/yuanmingyuan/> · [GitHub Pages 分享首页](https://sitekeeply.github.io/shares/)
+
+**离线漫游**　下载 [index.html](index.html)，用浏览器打开即可入园。页面内置 Three.js、贴图、字体与生成场景的代码，可以单独复制、断网运行。推荐使用开启硬件加速、支持 WebGL 2 的新版 Chrome。
 
 **网站部署请上传整个 `dist/` 目录的内容。** 拆分版的入口和资源需要一起使用，详见[部署说明](部署说明.md)。
 
